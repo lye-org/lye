@@ -1,5 +1,13 @@
 ---@meta lde-build
 
+--- What the lde.json of the package says.
+---@class lde.build.Manifest
+---@field name string
+---@field version string
+---@field description string?
+---@field license string?
+---@field authors string[]
+
 --- The guest build-script interface installed as `lde-build` (and `lpm-build`) in the state a
 --- package's build.lua runs in. It exposes only the methods and fields that cross the state
 --- boundary from `lde.build.Instance`; `dependency` is guest-only.
@@ -7,6 +15,7 @@
 ---@field outDir string
 ---@field cacheDir string
 ---@field gccBin string
+---@field manifest lde.build.Manifest
 ---@field target string
 ---@field features table<string, boolean>
 ---@field fetch fun(self: lde.build.Instance, url: string): string
