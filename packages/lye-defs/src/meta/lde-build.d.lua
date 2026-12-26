@@ -14,6 +14,7 @@
 ---@class lde.build.Instance
 ---@field outDir string
 ---@field cacheDir string
+---@field packageDir string
 ---@field gccBin string
 ---@field manifest lde.build.Manifest
 ---@field target string
@@ -27,8 +28,11 @@
 ---@field move fun(self: lde.build.Instance, rel: string, dest: string)
 ---@field exists fun(self: lde.build.Instance, rel: string): boolean
 ---@field scan fun(self: lde.build.Instance, rel: string, glob?: string): string[]
----@field sh fun(self: lde.build.Instance, cmd: string)
+---@field lua fun(self: lde.build.Instance, file: string, ...: string): string
+---@field sh fun(self: lde.build.Instance, cmd: string): string
 ---@field cc fun(self: lde.build.Instance, args: string[]): string, string
+---@field env fun(self: lde.build.Instance, name: string): string?
+---@field commit fun(self: lde.build.Instance): string?
 ---@field feature fun(self: lde.build.Instance, name: string): boolean
 ---@field dependency fun(self: lde.build.Instance, alias: string): string
 local build = {}
