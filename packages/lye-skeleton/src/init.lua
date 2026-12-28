@@ -2502,6 +2502,8 @@ local function buildClasses()
 			end
 			if annotation.interface then class.interface = true end
 			current = class
+			-- It was about the function above this class, not about its first field.
+			pendingDeprecated = false
 		elseif annotation.tag == "operator" then
 			local class = current
 			if class and class.declaredBy == "annotation" then

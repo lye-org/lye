@@ -100,6 +100,20 @@ test.it("shows what a computed alias evaluates to, and how it was written in a n
 	test.includes(output, "expected `{ 1: 3 }`, found `{ 1: 2 }`")
 	test.includes(output, "note: the found type as written: `{ 1: Add<1, 1> }`")
 end)
+test.it("names a private field and its class, and not what is above the class", function()
+	writeInput(table.concat({
+		"---@deprecated\n",
+		"local function old() end\n",
+		"---@class Account\n",
+		"---@field private secret string\n",
+		"---@param account Account\n",
+		"local function peek(account) return account.secret end\n",
+		"return { peek, old }\n",
+	}, ""))
+	local output = cli({ "check", INPUT, "--cold", "--no-color" })
+	test.includes(output, "field `secret` is private to `Account`")
+	test.falsy(output:find("deprecated", 1, true))
+end)
 test.it("resolves a module the definitions ship", function()
 	writeInput('local test = require("lde-test")\ntest.it("works", function() end)\n')
 	test.equal(check.files({ INPUT }), true)
