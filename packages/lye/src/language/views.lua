@@ -197,7 +197,8 @@ function views.analyze(server, uri, from, deferChecks, light)
 		options.strict = policy.strict == true
 		local severities = {}
 		for code, severity in pairs(policy.severity or {}) do
-			if severity ~= nil then severities[code] = severity end
+			-- One which is off is `false` in the policy, and 0 for the engine.
+			severities[code] = severity or 0
 		end
 		for code in pairs(policy.disable or {}) do severities[code] = 0 end
 		options.severities = severities
