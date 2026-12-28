@@ -10,7 +10,7 @@
 Catches the bugs your tests don't, understands `ffi.cdef`, and answers in milliseconds.<br>
 One standalone binary. No Lua install, no config, no runtime to set up.
 
-[Install](#install) · [Editors](#editors) · [What it checks](#what-it-checks) · [Speed](#speed) · [Guide](docs/guide.md)
+[Install](#install) · [Editors](#editors) · [What it checks](#what-it-checks) · [Speed](#speed) · [Docs](docs/getting-started.md)
 
 </div>
 
@@ -253,6 +253,10 @@ value typed.
 
 ## Learn more
 
+- **[Getting started](docs/getting-started.md):** check a project, format it, set up your editor.
+- **[Annotations](docs/annotations.md):** functions, classes, narrowing and generics by example.
+- **[FFI](docs/ffi.md):** what lye reads from `ffi.cdef`, and how to name C types.
+- **[Configuration](docs/configuration.md):** `lye.json`, the common diagnostic codes, CI.
 - **[The guide](docs/guide.md):** every type feature, the FFI type hierarchy, plugins, lde
   integration, platform targets, diagnostics and the command line, in detail.
 - **[Diagnostic codes](spec/diagnostics.md)**
