@@ -2618,7 +2618,7 @@ function calls.tupleFits(ctx, valueSlot, target)
 	local root = ctx.localOrigin[valueSlot]
 	if root == 0 then root = valueSlot end
 	local count = ctx.tuplePosCount[root]
-	if count == 0 or count ~= arity then return false end
+	if count == 0 or count > arity then return false end
 	local start = ctx.tuplePosStart[root]
 	local pool = ctx.tuplePosPool
 	-- A tuple's fields are named `1`..`n`; insertion order is not numeric order, so the field a
@@ -2626,7 +2626,12 @@ function calls.tupleFits(ctx, valueSlot, target)
 	for index = 1, arity do
 		local field = store:fieldOf(target, tostring(index))
 		if field == nil or field == 0 then return false end
+		if index > count then
+			if not store:containsNil(field) then return false end
+			goto continue
+		end
 		if not store:isAssignable(pool[start + index - 1], field) then return false end
+		::continue::
 	end
 	return true
 end

@@ -629,6 +629,16 @@ end
 local function withField(st, objectId, nameId, fieldType)
 	local name = store.nameTextOf(st, nameId)
 	local fields = {}
+	-- Two branches may have left different shapes, and each of them gets the field.
+	if kindOf(st, objectId) == KIND.union then
+		local members = {}
+		for index = 1, vecCount(st, 1, objectId) do
+			local member = vecAt(st, 1, objectId, index)
+			if kindOf(st, member) ~= KIND.object then members = {}; break end
+			members[index] = withField(st, member, nameId, fieldType)
+		end
+		if #members > 0 then return st:union(members, #(members)) end
+	end
 	if kindOf(st, objectId) == KIND.object then
 		for index = 1, fieldCount(st, objectId) do
 			fields[fieldNameAt(st, objectId, index)] = fieldTypeAt(st, objectId, index)

@@ -169,7 +169,7 @@ function views.analyze(server, uri, from, deferChecks, light)
 	local options
 	if incremental then
 		options = {
-			uri = uri, previous = server.cache.previous[uri], from = fromOffset,
+			uri = uri, from = fromOffset,
 			engineEdit = engineEdit, deferChecks = deferChecks == true,
 			incremental = true, reuse = true, rebase = true, counters = counters,
 			root = server.server:rootFor(uri) or server.server.rootPath,

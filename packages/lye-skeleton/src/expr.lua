@@ -567,7 +567,7 @@ local function ensureLocal(context, declaration)
 		init = nil,
 		writeExprs = {},
 		resultPosition = state.declarations[declaration].valuePosition or 0,
-	}
+	} --[[@as lye.skeleton.LocalSummary]]
 	local tableIndex = state.tableByDeclaration and state.tableByDeclaration[declaration] or 0
 	if tableIndex ~= 0 then
 		summary.tableIndex = tableIndex

@@ -449,6 +449,21 @@ function fields.sourcesOf(ws, id)
 	return sources[id]
 end
 
+--- The alias or enum a file declares by this name, unless the file declares a class of that name as well. A table
+--- which only got functions (`function Color.describe()` below `---@enum Color`) is one of those by its name alone,
+--- and must not hide the type that was written.
+---@param file lye.sig.File
+---@param name string
+---@return integer? # nil if there is none, and 0 as long as the declarations of the file are not bound.
+local function aliasOverTable(file, name)
+	local aliasIndex = file.declaredAliases and file.declaredAliases[name]
+	if not aliasIndex then return nil end
+	local classIndex = file.classByName and file.classByName[name]
+	local class = classIndex and file.skeleton.classes[classIndex]
+	if class and (class.declaredBy == "annotation" or class.annotatedLocal ~= nil) then return nil end
+	return file.aliasId[aliasIndex] or 0
+end
+
 --- The source declarations of a class name, in sorted canonical-path order: the class
 --- declaration set. Build copies under `target/` are excluded by resolve.classify; exactly the
 --- authored source files are materialized, in order, through ensureFile. The recorded I_CLASSSET
@@ -532,7 +547,8 @@ function fields.classSetById(ws, nameId, name)
 		if record ~= nil and not record.removed then
 			if record.skeleton == nil then persistApi.materialize(ws, fileIndex); record = ws.files[fileIndex] end
 			local classIndex = record.skeleton and record.classByName and record.classByName[name]
-			if fileIndex ~= nil and classIndex ~= nil and not fromPreludeSource(ws, path, name) then
+			if fileIndex ~= nil and classIndex ~= nil and not fromPreludeSource(ws, path, name)
+				and aliasOverTable(record, name) == nil then
 				out[#out + 1] = { file = fileIndex, class = classIndex, path = path }
 			end
 		end
@@ -664,6 +680,8 @@ end
 ---@param name string
 ---@return integer
 local function localDeclaration(file, name)
+	local alias = aliasOverTable(file, name)
+	if alias then return alias end
 	local classIndex = file.classByName and (file.classByName[name]
 		or file.classByName[name .. "*"] or (name:sub(-1) == "*" and file.classByName[name:sub(1, -2)]) or nil)
 	if classIndex then return file.classId[classIndex] or 0 end
@@ -1746,7 +1764,8 @@ local function classOfRaw(ws, file, name)
 			ws.classSourceValues[#ws.classSourceValues + 1] = source
 		end
 	end
-	local own = localDeclaration(record, name)
+	-- For the file itself, the name is also that of the receiver of its methods, which is the table.
+	local own = ownClassIndex and (record.classId[ownClassIndex] or 0) or localDeclaration(record, name)
 	if own ~= 0 then
 		duplicateOwner(ws, file, name)
 		return own
@@ -1906,6 +1925,18 @@ local function classOfRaw(ws, file, name)
 		end
 	end
 	return 0
+end
+
+--- What a type name written in a file means if the file has an alias or an enum of that name.
+---@param ws lye.sig.Workspace
+---@param file integer
+---@param name string
+---@return integer
+function fields.writtenAliasOf(ws, file, name)
+	local record = ws.files[file]
+	if not record or record.removed or not record.declaredAliases or not record.declaredAliases[name] then return 0 end
+	query.get(ws, query.Q_DECLS, file, 0)
+	return aliasOverTable(record, name) or 0
 end
 
 --- The type id a written name names. An interface also has its declared members bound before the

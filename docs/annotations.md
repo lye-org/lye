@@ -45,7 +45,7 @@ print(read("notes.txt", "a", "b"))
 | `string[]` | A list |
 | `table<string, number>` | A table with these keys and values |
 | `{ name: string, age: integer? }` | A table with these fields |
-| `[string, number]` | A list with exactly these two |
+| `{ string, number }` | A list with exactly these two |
 | `fun(name: string): boolean` | A function |
 | `unknown` | Anything. Find out what it is before you use it |
 | `any` | Anything, and lye checks nothing about it |
@@ -74,6 +74,20 @@ print(scores, level)
 local function open(mode) print(mode) end
 
 open("append") -- error: argument to `open`: expected `Mode`, found `"append"`
+```
+
+`---@enum` makes a type of the values in a table:
+
+```lua
+---@enum Color
+local Color = { red = 1, green = 2 }
+
+---@param color Color
+local function paint(color) print(color) end
+
+paint(Color.red)
+paint(7) -- error: argument to `paint`: expected `Color`, found `7`
+print(Color.blue) -- error: no field `blue` on `{ green: 2, red: 1 }`
 ```
 
 ## Classes

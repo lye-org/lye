@@ -307,7 +307,7 @@ function Printer:beginMeasure()
 	self.measureDepth = depth
 	local saved = self.measureStack[depth]
 	if not saved then
-		saved = {}
+		saved = { length = 0, column = 0, had = false, noBreak = false }
 		self.measureStack[depth] = saved
 	end
 	saved.length = self.length

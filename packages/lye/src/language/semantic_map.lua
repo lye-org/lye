@@ -936,7 +936,7 @@ function semantic.methodScan(source, annotations, tokens)
 				end
 				if #parts > 1 then
 					local owner = table.concat(parts, ".", 1, #parts - 1)
-					local name = parts[#parts]
+					local name = parts[#parts] --[[@as string]]
 					found[#found + 1] = {
 						owner = owner,
 						name = name,
