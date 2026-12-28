@@ -165,6 +165,7 @@ function views.analyze(server, uri, from, deferChecks, light)
 
 	-- The counters are the analyzer's plain table: it measures its phases with `os.clock`, and
 	-- nothing here is asked for unless a timing run wants to read it.
+	---@type table<string, number>?
 	local counters = timing.detailed() and {} or nil
 	local options
 	if incremental then
