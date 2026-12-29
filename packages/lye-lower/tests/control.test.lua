@@ -41,6 +41,19 @@ end
 local function latchCount(body, loop)
 	return loop.latchLen
 end
+test.it("a repeat loop without a body has its blocks before the condition", function()
+	for _, condition in ipairs({ "a()", "a() and a()", "not a()", "true", "assert(a[1]).poll()" }) do
+		local tree, body = lowerFunction("local function f(a)\n\trepeat until " .. condition .. "\n\treturn 1\nend\n", "f")
+		for index = 1, body.edgeCount do
+			local edge = body.edges[index]
+			test.truthy(edge.from >= 1 and edge.from <= body.blockCount, condition)
+			test.truthy(edge.to >= 1 and edge.to <= body.blockCount, condition)
+		end
+		local loop = assert(findLoop(body, 4, tree:kindAt(K["repeat"], 1)), condition)
+		test.truthy(loop.header >= 1 and loop.exit > loop.header, condition)
+		if condition ~= "true" then test.truthy(latchCount(body, loop) >= 1, condition) end
+	end
+end)
 test.it("a nested structured loop keeps RPO, headers and latches", function()
 	local _, body = lowerFunction([[
 local function f(a, b)

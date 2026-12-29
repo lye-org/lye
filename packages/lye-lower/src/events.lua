@@ -325,9 +325,12 @@ local function registerNode(tree, first, id)
 	elseif kind == K["repeat"] then
 		local body = evSlot(id, C.b)
 		local count = sliceLen(body)
-		local at = count > 0 and first[sliceAt(body, 1)] or id
+		local condition = first[evSlot(id, C.a)]
+		-- The condition comes before the node of the loop, so an empty body begins there: the
+		-- loop has to have its blocks by then.
+		local at = count > 0 and first[sliceAt(body, 1)] or condition
 		appendEvent(at, events.EV_LOOP_HEAD, id)
-		appendEvent(first[evSlot(id, C.a)], events.EV_REPEAT_COND, id)
+		appendEvent(condition, events.EV_REPEAT_COND, id)
 	elseif kind == K.forLoop then
 		local body = evSlot(id, C.e)
 		local count = sliceLen(body)
