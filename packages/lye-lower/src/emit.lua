@@ -647,6 +647,8 @@ end
 ---@param instruction integer
 ---@return integer
 function emit.addEdge(from, to, kind, factStart, factLength, instruction)
+	-- Block 0 is none. An edge to it would make `ir.finish` write behind its arrays.
+	if to < 1 then error("lye-lower: an edge without a target") end
 	local index = L.edgeCount + 1
 	L.edgeCount = index
 	columns.edgeFrom[index] = from
