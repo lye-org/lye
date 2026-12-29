@@ -2579,7 +2579,7 @@ function query.get(ws, kind, file, subKey)
 		-- its nominal type id: the key stands still while the answer changes. Record the revision
 		-- it last changed at beside the key, so a retained check rechecks on either.
 		local rows = memoRows(ws)
-		list[#list + 1] = { kind = kind, file = file, subKey = subKey, key = rows.keys[entry],
+		list[#list + 1] = { kind = kind, file = file, subKey = subKey, key = rows.keys[entry] or 0,
 			version = kind == query.Q_CLASSFIELDS and rows.changedAt[entry - 1] or nil }
 	end
 	return value
@@ -2737,7 +2737,7 @@ local function duplicateDiagnostics(ws, file, out)
 						message = "duplicate type `" .. name .. "`",
 						notes = { { kind = "note",
 							text = "first declared in `" .. first .. "`" } },
-					}
+					} --[[@as lye.sig.Diagnostic]]
 				end
 			end
 		end

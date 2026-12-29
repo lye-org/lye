@@ -1,6 +1,6 @@
 # The lye guide
 
-Everything lye does, in detail. The [README](../README.md) is the short version.
+Everything lye does, in detail. New to lye? Read [Getting started](getting-started.md) first.
 
 - [Design principles](#design-principles)
 - [Types](#types)

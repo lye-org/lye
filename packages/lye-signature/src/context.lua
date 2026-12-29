@@ -52,7 +52,7 @@ end
 function context.pushFrame(ws, file)
 	depth = depth + 1
 	local frame = frames[depth]
-	if not frame then frame = { genericNames = {}, genericIds = {}, genericCount = 0 }; frames[depth] = frame end
+	if not frame then frame = { genericNames = {}, genericIds = {}, genericCount = 0 } --[[@as lye.sig.ParseFrame]]; frames[depth] = frame end
 	frame.ws, frame.file = ws, file
 	frame.genericCount = 0
 end
@@ -271,7 +271,8 @@ function context.resolveName(text, argTypes)
 	local required = requiredClass(text)
 	if required then return required end
 	local fields = signatureState.get("fields")
-	local visible = fields.classOf(frame.ws, frame.file, text)
+	local visible = fields.writtenAliasOf(frame.ws, frame.file, text)
+	if visible == 0 then visible = fields.classOf(frame.ws, frame.file, text) end
 	if visible == 0 and not frame.ws.ffiDisabled
 		and signatureState.get("ffi").ensure(frame.ws, frame.file) then
 		visible = fields.classOf(frame.ws, frame.file, text)

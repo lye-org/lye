@@ -82,7 +82,7 @@ local KIND = ast.KIND
 ---@field ffi boolean?
 ---@field strict boolean?
 ---@field severities table<string, integer>?
----@field target { os: string, arch: string }?
+---@field target { os: string?, arch: string? }?
 ---@field uri string? default document URI
 ---@field workspace string[]? other sources visible to the document
 ---@field modules (fun(name: string): string?)?
@@ -95,7 +95,7 @@ local KIND = ast.KIND
 ---@class lye.engine.DocumentOptions
 ---@field root string?
 ---@field uri string?
----@field target { os: string, arch: string }?
+---@field target { os: string?, arch: string? }?
 ---@field strict boolean?
 ---@field severities table<string, integer>?
 ---@field cacheDir string?

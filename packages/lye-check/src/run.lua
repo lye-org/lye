@@ -2084,6 +2084,44 @@ local function readBinding(ctx, slot, instruction)
 	return 0
 end
 
+--- The shape of an `---@enum` table: its fields hold exactly the values the enum is made of. It counts as
+--- written, as the fields of an inferred shape are read as `number` and `string`, which no enum accepts.
+---@param ctx lye.check.Context
+---@param tableIndex integer
+---@param tableRecord lye.skeleton.Table
+---@param value integer the constructor's shape
+---@return integer
+local function enumTableShape(ctx, tableIndex, tableRecord, value)
+	local store = ctx.store
+	local fields = {} ---@type table<string, integer>
+	for index = 1, store:fieldCount(value) do
+		local name = store:fieldNameAt(value, index)
+		local held = sigFields.tableFieldOf(ctx.ws, ctx.file, tableIndex, name)
+		fields[name] = held ~= 0 and held or store:fieldTypeAt(value, index)
+	end
+	return store:object(fields, store:indexOf(value), 0)
+end
+
+--- The same for one which a field of a table gets: `M.Color = { … }` below `---@enum M.Color`.
+---@param ctx lye.check.Context
+---@param slot integer that holds the table
+---@param field string
+---@param value integer
+---@return integer
+local function enumFieldShape(ctx, slot, field, value)
+	if ctx.store:kindOf(value) ~= KIND.object then return value end
+	local root = ctx.localOrigin[slot]
+	local slotRecord = ctx.ir.slots[root ~= 0 and root or slot]
+	local name = slotRecord ~= nil and ctx.ir.text[slotRecord.name] or nil
+	local fileRecord = ctx.ws.files[ctx.file]
+	local tableIndex = name and fileRecord and fileRecord.tableByName and fileRecord.tableByName[name] or nil
+	local tableRecord = tableIndex and fileRecord.skeleton.tables[tableIndex] or nil
+	if not tableIndex or not tableRecord or not tableRecord.enumWriteFields
+		or not tableRecord.enumWriteFields[field] then return value end
+	local held = sigFields.tableFieldOf(ctx.ws, ctx.file, tableIndex, field)
+	return held ~= 0 and held or value
+end
+
 --- The shape a table local holds from its declaration: the constructor's own fields plus every
 --- field the file writes to it. A field the constructor did not write may be absent where the
 --- write does not dominate the read, so it is optional; a method the table carries is written
@@ -2105,6 +2143,9 @@ local function observedTableShape(ctx, name, value)
 	if tableIndex == nil then return value end
 	local tableRecord = fileRecord.skeleton.tables[tableIndex]
 	if tableRecord == nil then return value end
+	if tableRecord.enum ~= nil and tableRecord.enumWriteFields == nil then
+		return enumTableShape(ctx, tableIndex, tableRecord, value)
+	end
 	-- A computed-key write makes the table a map: its fields are keys of an index signature,
 	-- not named fields of a shape, and a seeded name would turn the map into a shape.
 	if tableRecord.dynamicWrites then return value end
@@ -2861,6 +2902,7 @@ local function transferSetField(ctx, instruction)
 	if value == 0 then value = store:anyType() end
 	base = constraintBase(store, base)
 	local nameId = ir.b[instruction]
+	value = enumFieldShape(ctx, ir.a[instruction], nameOf(ctx, nameId), value)
 	local node = ir.node[instruction]
 	local baseNode = diag.valueNode(ctx, ir.a[instruction], node)
 	local isStatement = ctx.tree ~= nil and node ~= 0 and ctx.tree:is(node, ast.FLAG.FUNCTION_STATEMENT)
@@ -5236,6 +5278,27 @@ local function copiedShape(ctx, sourceType)
 	return base
 end
 
+--- Report a value that the element type of a map or a list does not accept.
+---@param ctx lye.check.Context
+---@param instruction integer
+---@param wanted integer
+---@param value integer
+---@param node integer
+---@return nil
+local function checkElementWrite(ctx, instruction, wanted, value, node)
+	local store = ctx.store
+	-- A nil write removes the key (`t[k] = nil`), so it never contradicts the element type.
+	if isOpenType(store, wanted) or store:containsNil(value) then return end
+	-- Widening is a normalization, not a stricter promise: a literal the target union names
+	-- (`false` in `Face | false`) fits even though its base type (`boolean`) would not.
+	if store:isAssignable(value, wanted) then return end
+	-- A literal written into an element is stored as its base value, the same rule an inferred
+	-- list follows; `1` into an `ffi.int` position is the number the C type accepts.
+	if not keepsLiteral(store, wanted, 0) and store:isAssignable(store:widenLiterals(value), wanted) then return end
+	if calls.tupleFits(ctx, ctx.ir.c[instruction], wanted) then return end
+	diag.emit(ctx, CODE.type, node, 7, 0, wanted, value)
+end
+
 ---@param ctx lye.check.Context
 ---@param instruction integer
 ---@return nil
@@ -5387,6 +5450,11 @@ local function transferSetIndex(ctx, instruction)
 		if baseKind == KIND.array or (numericKey and (baseKind == KIND.table
 			or baseKind == KIND.object or baseKind == KIND.class)) then return end
 	end
+	-- A list the program wrote the type of keeps it. One read from the values put in it grows below.
+	if value ~= 0 and numericKey and baseKind == KIND.array and hasWrittenType(ctx, ir.a[instruction]) then
+		checkElementWrite(ctx, instruction, store:aOf(base), value, node)
+		return
+	end
 	if value ~= 0 and ctx.localObject[ir.a[instruction]] ~= 0 and store:indexOf(base) == nil then
 		local root = ctx.localOrigin[ir.a[instruction]]
 		if root == 0 then root = ir.a[instruction] end
@@ -5432,22 +5500,8 @@ local function transferSetIndex(ctx, instruction)
 				diag.emit(ctx, CODE.type, node, 6, 0, wantedKey, key)
 			end
 		end
-		-- A literal written into an element is stored as its base value, the same rule an inferred
-		-- list follows; `1` into an `ffi.int` position is the number the C type accepts. A nil
-		-- write removes the key (`t[k] = nil`), so it never contradicts the element type.
-		local written = value
-		if written ~= 0 and not keepsLiteral(store, index.type, 0) then
-			written = store:widenLiterals(written)
-		end
-		-- Widening is a normalization, not a stricter promise: a literal the target union names
-		-- (`false` in `Face | false`) fits even though its base type (`boolean`) would not.
-		local literalFits = value ~= 0 and store:isAssignable(value, index.type)
-		if written ~= 0 and not inferredIndex and not isOpenType(store, index.type)
-			and not store:containsNil(value)
-			and not literalFits
-			and not store:isAssignable(written, index.type)
-			and not calls.tupleFits(ctx, ir.c[instruction], index.type) then
-			diag.emit(ctx, CODE.type, node, 7, 0, index.type, value)
+		if value ~= 0 and not inferredIndex then
+			checkElementWrite(ctx, instruction, index.type, value, node)
 		end
 			if value ~= 0 and index.total and wantedKey and wantedKey ~= 0
 				and indexOps.opaqueAliasType(store, wantedKey) and store:containsNil(value)

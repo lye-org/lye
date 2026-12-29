@@ -2175,7 +2175,7 @@ local function buildAssignments()
 							valueKind = valueKind(value),
 							functionIndex = state.tree:columnAt(value, C_KIND) == KIND["function"]
 								and state.position[value] or nil,
-						}
+						} --[[@as lye.skeleton.Export]]
 						state.exports[#state.exports + 1] = export
 						expr.defer(value, context, export, "expr")
 						local seen = false
@@ -2404,7 +2404,7 @@ local function buildImportWrites()
 					local owner = state.ownerOf[id] or 0
 					local record = {
 						module = module, path = table.concat(path, "\0"), field = field, owner = owner,
-					}
+					} --[[@as lye.skeleton.ImportWrite]]
 					local context = owner ~= 0 and state.contexts[owner] or state.moduleContext
 					expr.defer(value, context, record, "expr")
 					imports[#imports + 1] = record
@@ -2427,7 +2427,7 @@ local function buildImportWrites()
 				local parent = record.parent or 0
 				local write = {
 					module = module, path = table.concat(path, "\0"), field = field, owner = parent,
-				}
+				} --[[@as lye.skeleton.ImportWrite]]
 				local context = parent ~= 0 and state.contexts[parent] or state.moduleContext
 				expr.defer(record.node, context, write, "expr")
 				imports[#imports + 1] = write
@@ -2502,6 +2502,8 @@ local function buildClasses()
 			end
 			if annotation.interface then class.interface = true end
 			current = class
+			-- It was about the function above this class, not about its first field.
+			pendingDeprecated = false
 		elseif annotation.tag == "operator" then
 			local class = current
 			if class and class.declaredBy == "annotation" then

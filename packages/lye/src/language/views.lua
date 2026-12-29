@@ -165,11 +165,12 @@ function views.analyze(server, uri, from, deferChecks, light)
 
 	-- The counters are the analyzer's plain table: it measures its phases with `os.clock`, and
 	-- nothing here is asked for unless a timing run wants to read it.
+	---@type table<string, number>?
 	local counters = timing.detailed() and {} or nil
 	local options
 	if incremental then
 		options = {
-			uri = uri, previous = server.cache.previous[uri], from = fromOffset,
+			uri = uri, from = fromOffset,
 			engineEdit = engineEdit, deferChecks = deferChecks == true,
 			incremental = true, reuse = true, rebase = true, counters = counters,
 			root = server.server:rootFor(uri) or server.server.rootPath,
@@ -196,7 +197,8 @@ function views.analyze(server, uri, from, deferChecks, light)
 		options.strict = policy.strict == true
 		local severities = {}
 		for code, severity in pairs(policy.severity or {}) do
-			if severity ~= nil then severities[code] = severity end
+			-- One which is off is `false` in the policy, and 0 for the engine.
+			severities[code] = severity or 0
 		end
 		for code in pairs(policy.disable or {}) do severities[code] = 0 end
 		options.severities = severities

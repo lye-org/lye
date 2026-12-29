@@ -1308,11 +1308,12 @@ local function unsafeAnyMessage(res, tag)
 end
 
 ---@param res lye.check.Result
+---@param tag integer
 ---@param first integer
 ---@param second integer
 ---@param third integer
 ---@return string
-local function visibilityMessage(res, first, second, third)
+local function visibilityMessage(res, tag, first, second, third)
 	return string.format(MSG.visibility, fmt.code(textArg(res, first)), textArg(res, second),
 		fmt.code(textArg(res, third)))
 end

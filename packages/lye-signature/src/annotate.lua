@@ -1659,7 +1659,7 @@ function annotate.classInterfaceFindings(ws, file, classIndex)
 						}
 					end
 				end
-				findings[#findings + 1] = { code = "type", start = start, stop = stop, message = message, notes = notes }
+				findings[#findings + 1] = { code = "type", start = start, stop = stop, message = message, notes = notes } --[[@as lye.sig.Diagnostic]]
 			end
 		end
 	end
@@ -1753,7 +1753,7 @@ function annotate.classOverrideFindings(ws, file, classIndex)
 							start = class.start or start,
 							stop = class.stop or stop,
 							message = message
-						}
+						} --[[@as lye.sig.Diagnostic]]
 					end
 				end
 			end

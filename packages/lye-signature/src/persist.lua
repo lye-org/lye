@@ -1473,7 +1473,7 @@ local function packBytesWith(ws, entryFor)
 			paths[#paths + 1] = { path = record.path, bytes = bytes,
 				mtime = stat.modifyTime, size = stat.size, contentHash = record.contentHash,
 				exportAt = exportOffset, exportLen = #exportBytes, exportEmpty = exportEmpty,
-				classes = classNames, aliases = {} }
+				classes = classNames, aliases = {}, at = 0, len = #bytes }
 			exports:put(exportBytes)
 			exportOffset = exportOffset + #exportBytes
 			count = count + 1
@@ -1483,7 +1483,6 @@ local function packBytesWith(ws, entryFor)
 	local bodyOffset = 0
 	for _, entry in ipairs(paths) do
 		entry.at = bodyOffset
-		entry.len = #entry.bytes
 		body:put(entry.bytes)
 		bodyOffset = bodyOffset + #entry.bytes
 	end

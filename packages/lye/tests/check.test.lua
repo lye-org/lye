@@ -100,6 +100,108 @@ test.it("shows what a computed alias evaluates to, and how it was written in a n
 	test.includes(output, "expected `{ 1: 3 }`, found `{ 1: 2 }`")
 	test.includes(output, "note: the found type as written: `{ 1: Add<1, 1> }`")
 end)
+test.it("names a private field and its class, and not what is above the class", function()
+	writeInput(table.concat({
+		"---@deprecated\n",
+		"local function old() end\n",
+		"---@class Account\n",
+		"---@field private secret string\n",
+		"---@param account Account\n",
+		"local function peek(account) return account.secret end\n",
+		"return { peek, old }\n",
+	}, ""))
+	local output = cli({ "check", INPUT, "--cold", "--no-color" })
+	test.includes(output, "field `secret` is private to `Account`")
+	test.falsy(output:find("deprecated", 1, true))
+end)
+test.it("an enum takes its own values, in its file and in others, also with functions on it", function()
+	local root = SCRATCH .. "/enums"
+	writeTree(root, {
+		["lye.json"] = '{ "requirePaths": ["?.lua"] }',
+		["color.lua"] = table.concat({
+			"---@enum Color",
+			"local Color = { red = 1, green = 2 }",
+			"---@param color Color",
+			"function Color.describe(color) return color end",
+			"function Color:all() return self.red, self.green end",
+			"Color.describe(Color.red)",
+			"Color.describe(5)",
+			"local M = { all = Color:all() }",
+			"---@enum Mode",
+			"M.Mode = { read = \"r\", write = \"w\" }",
+			"---@param mode Mode",
+			"function M.open(mode) return mode end",
+			"M.open(M.Mode.read)",
+			"M.open(\"x\")",
+			"M.Color = Color",
+			"return Color",
+		}, "\n"),
+		["user.lua"] = table.concat({
+			"local Color = require(\"color\")",
+			"---@param color Color",
+			"local function paint(color) return color == Color.red and Color.green or color end",
+			"paint(Color.green)",
+			"paint(8)",
+			"return paint",
+		}, "\n"),
+	})
+	local output = cli({ "check", root .. "/color.lua", root .. "/user.lua", "--cold", "--no-color" })
+	test.includes(output, "color.lua:7:16: error: argument to `Color.describe`: expected `Color`, found `5`")
+	test.includes(output, "color.lua:14:8: error: argument to `M.open`: expected `Mode`, found `\"x\"`")
+	test.includes(output, "user.lua:5:7: error: argument to `paint`: expected `Color`, found `8`")
+	test.includes(output, "2 files checked, 3 errors")
+end)
+test.it("checks what is written into a list, but lets an unannotated one grow", function()
+	writeInput(table.concat({
+		"---@param names string[]",
+		"---@param mixed (string|number)[]",
+		"local function fill(names, mixed)",
+		"	names[1] = 5",
+		"	names[#names + 1] = \"fine\"",
+		"	names[#names] = nil",
+		"	mixed[1], mixed[2] = \"a\", 2",
+		"	local grown = {}",
+		"	grown[1] = \"a\"",
+		"	grown[2] = 2",
+		"	return grown",
+		"end",
+		"---@type { items: number[] }",
+		"local held = { items = {} }",
+		"held.items[1] = \"one\"",
+		"return { fill, held }",
+	}, "\n"))
+	local output = cli({ "check", INPUT, "--cold", "--no-color" })
+	test.includes(output, ":4:2: error: table value: expected `string`, found `5`")
+	test.includes(output, ":15:1: error: table value: expected `number`, found `\"one\"`")
+	test.includes(output, "1 file checked, 2 errors")
+end)
+test.it("keeps the fields of a table which gets others in several branches, and pairs without their second value", function()
+	writeInput(table.concat({
+		"---@class Change",
+		"---@field register integer",
+		"---@field yes string?",
+		"---@field no string?",
+		"---@param change Change",
+		"local function take(change) return change end",
+		"---@param isLeft boolean",
+		"---@param isRight boolean",
+		"local function build(isLeft, isRight)",
+		"	local change = { register = 1 }",
+		"	if isLeft then change.yes = \"a\" end",
+		"	if isRight then change.no = \"b\" end",
+		"	return take(change)",
+		"end",
+		"---@type { string, number? }[]",
+		"local list = {}",
+		"list[1] = { \"a\" }",
+		"list[2] = { \"a\", 1 }",
+		"list[3] = { \"a\", \"b\" }",
+		"return { build, list }",
+	}, "\n"))
+	local output = cli({ "check", INPUT, "--cold", "--no-color" })
+	test.includes(output, ":19:1: error: table value: expected `{ 1: string, 2: number? }`")
+	test.includes(output, "1 file checked, 1 error")
+end)
 test.it("resolves a module the definitions ship", function()
 	writeInput('local test = require("lde-test")\ntest.it("works", function() end)\n')
 	test.equal(check.files({ INPUT }), true)
